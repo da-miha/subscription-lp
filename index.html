@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>サブスク見直し</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #ffffff;
+  --bg2:       #f5f5f7;
+  --bg3:       #ebebed;
+  --t1:        #1d1d1f;
+  --t2:        #6e6e73;
+  --t3:        #aeaeb2;
+  --sep:       rgba(0,0,0,0.08);
+  --green:     #1a7a3e;
+  --green-bg:  #f2faf5;
+  --green-ring:#c8eed4;
+  --r: 14px;
+  --rS: 10px;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg2);
+  color: var(--t1);
+  font-family: -apple-system, 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ── VIEWPORT ── */
+.viewport {
+  position: fixed; inset: 0;
+  overflow: hidden;
+}
+
+/* ── SCREENS ── */
+.screen {
+  position: absolute; inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 26px;
+  background: var(--bg);
+  opacity: 0;
+  transform: translateY(18px);
+  pointer-events: none;
+  transition: opacity .38s cubic-bezier(.4,0,.2,1),
+              transform .38s cubic-bezier(.4,0,.2,1);
+  will-change: opacity, transform;
+}
+.screen.active {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.screen.exit {
+  opacity: 0;
+  transform: translateY(-14px);
+}
+
+/* ── TYPOGRAPHY ── */
+.eyebrow {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--t3); margin-bottom: 28px;
+}
+
+/* ── CARD ── */
+.card {
+  width: 100%;
+  background: var(--bg2);
+  border-radius: var(--r);
+  padding: 16px 18px;
+}
+
+/* ── MAIN SCREEN ── */
+.last-row {
+  width: 100%; margin-bottom: 20px;
+  text-align: center;
+}
+.last-label { font-size: 13px; color: var(--t2); margin-bottom: 4px; }
+.last-val {
+  font-size: 30px; font-weight: 700;
+  letter-spacing: -0.03em; color: var(--t1);
+  line-height: 1; margin-bottom: 5px;
+}
+.last-note { font-size: 11px; color: var(--t3); line-height: 1.55; }
+
+.awareness {
+  width: 100%; margin-bottom: 22px;
+  font-size: 14px; font-weight: 500;
+  color: var(--t2); line-height: 1.65;
+  text-align: center; padding: 14px 16px;
+  background: var(--bg2); border-radius: var(--r);
+}
+.awareness em { font-style: normal; color: var(--t1); font-weight: 600; }
+
+.charge-block {
+  text-align: center; width: 100%; margin-bottom: 22px;
+}
+.charge-deadline { font-size: 13px; color: var(--t2); margin-bottom: 5px; }
+.charge-amt {
+  font-size: 66px; font-weight: 700;
+  letter-spacing: -0.05em; color: var(--t1);
+  line-height: 1; margin-bottom: 4px;
+}
+.charge-annual { font-size: 12px; color: var(--t3); }
+
+.passive {
+  font-size: 12px; color: var(--t3);
+  text-align: center; line-height: 1.65;
+  margin-bottom: 26px; max-width: 280px;
+}
+
+/* ── BUTTONS ── */
+.btn-group { width: 100%; display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+
+.btn {
+  width: 100%; padding: 16px;
+  border-radius: var(--r);
+  font-family: inherit; font-size: 16px; font-weight: 600;
+  cursor: pointer; border: none;
+  letter-spacing: -0.01em;
+  transition: transform .1s, opacity .12s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: scale(0.973); opacity: .8; }
+.btn-primary { background: var(--t1); color: #fff; }
+.btn-secondary { background: transparent; color: var(--t1); border: 1.5px solid var(--bg3); }
+.btn-ghost {
+  background: none; border: none;
+  font-family: inherit; font-size: 13px; color: var(--t3);
+  cursor: pointer; text-decoration: underline;
+  text-underline-offset: 3px; padding: 4px;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-green { background: var(--green); color: #fff; }
+
+.footnote { font-size: 11px; color: var(--t3); text-align: center; line-height: 1.7; }
+
+/* ── BRIDGE SCREEN ── */
+.steps-card {
+  width: 100%;
+  background: var(--bg2);
+  border-radius: var(--r);
+  padding: 18px 18px;
+  margin-bottom: 26px;
+}
+.steps-title {
+  font-size: 12px; font-weight: 600;
+  letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--t3); margin-bottom: 14px;
+}
+.step-row {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 9px 0;
+}
+.step-row + .step-row { border-top: 1px solid var(--sep); }
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--bg3); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: var(--t2);
+  margin-top: 1px;
+}
+.step-text { font-size: 14px; color: var(--t1); line-height: 1.55; }
+
+/* ── CONFIRM SCREEN ── */
+.confirm-note {
+  width: 100%; padding: 12px 16px;
+  background: #fdf6ec; border-radius: var(--rS);
+  font-size: 12px; color: #9a6700;
+  text-align: center; line-height: 1.65;
+  margin-top: 4px;
+}
+
+/* ── COMPLETE SCREEN ── */
+#screen-complete { background: var(--green-bg); }
+
+.result-icon {
+  width: 60px; height: 60px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 24px;
+  animation: pop .5s cubic-bezier(.34,1.56,.64,1) both;
+}
+.result-icon.green { background: var(--green-ring); }
+.result-icon.neutral { background: var(--bg3); }
+
+@keyframes pop {
+  from { transform: scale(.4); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+.result-tag {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.09em;
+  text-transform: uppercase; color: var(--t3); margin-bottom: 10px;
+  animation: up .4s .15s both;
+}
+.result-title {
+  font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--t1); text-align: center; margin-bottom: 6px;
+  animation: up .4s .18s both;
+}
+.result-sub {
+  font-size: 14px; color: var(--t2); text-align: center;
+  margin-bottom: 28px; animation: up .4s .22s both;
+}
+
+.savings-card {
+  width: 100%; background: rgba(26,122,62,0.08);
+  border-radius: var(--r); padding: 16px 20px;
+  margin-bottom: 28px; animation: up .4s .28s both;
+}
+.sav-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 0;
+}
+.sav-row + .sav-row { border-top: 1px solid rgba(26,122,62,0.1); }
+.sav-key { font-size: 13px; color: var(--t2); }
+.sav-val { font-size: 15px; font-weight: 700; color: var(--green); }
+
+.divider-line {
+  width: 100%; height: 1px; background: var(--sep);
+  margin-bottom: 24px; animation: up .4s .32s both;
+}
+
+.next-label {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--t3);
+  margin-bottom: 14px; animation: up .4s .35s both;
+  align-self: flex-start;
+}
+.next-card {
+  width: 100%; background: var(--bg2);
+  border-radius: var(--r); padding: 14px 18px;
+  margin-bottom: 14px; animation: up .4s .38s both;
+}
+.next-service { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.next-meta { font-size: 12px; color: var(--t3); line-height: 1.55; }
+
+/* ── COOLDOWN SCREEN ── */
+.cooldown-icon {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--bg2);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 24px;
+}
+.cooldown-main {
+  font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+  text-align: center; color: var(--t1); margin-bottom: 8px;
+}
+.cooldown-sub { font-size: 14px; color: var(--t2); text-align: center; line-height: 1.7; max-width: 280px; }
+.cooldown-amount {
+  margin-top: 24px; margin-bottom: 8px;
+  font-size: 36px; font-weight: 700;
+  letter-spacing: -0.04em; color: var(--green);
+}
+.cooldown-note { font-size: 12px; color: var(--t3); }
+
+/* ── KEPT SCREEN ── */
+.kept-note { font-size: 14px; color: var(--t2); text-align: center; line-height: 1.8; max-width: 280px; }
+
+@keyframes up {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+</style>
+</head>
+<body>
+<div class="viewport">
+
+<!-- ① MAIN -->
+<div class="screen active" id="screen-main">
+  <div class="eyebrow">判定結果 · Netflix</div>
+
+  <div class="last-row">
+    <div class="last-label">最後の利用</div>
+    <div class="last-val">約45日前</div>
+    <div class="last-note">最後に利用が確認された時点<br>メール履歴ベース · 信頼度：中</div>
+  </div>
+
+  <div class="awareness">
+    これは、<em>あなたが最後に利用してから</em>発生している支払いです。
+  </div>
+
+  <div class="charge-block">
+    <div class="charge-deadline">明日、請求が確定します</div>
+    <div class="charge-amt">¥990</div>
+    <div class="charge-annual">年間 ¥11,880</div>
+  </div>
+
+  <div class="passive">このまま何もしない場合、明日自動で更新されます</div>
+
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="go('screen-bridge')">解約手続きに進む（公式ページへ）</button>
+    <button class="btn btn-secondary" onclick="go('screen-kept')">今回は維持する</button>
+  </div>
+
+  <div class="footnote">次回請求前に再通知</div>
+</div>
+
+
+<!-- ② BRIDGE -->
+<div class="screen" id="screen-bridge">
+  <div class="eyebrow">Netflix の解約</div>
+
+  <div class="steps-card">
+    <div class="steps-title">手順</div>
+    <div class="step-row">
+      <div class="step-num">1</div>
+      <div class="step-text">公式ページで解約を完了する</div>
+    </div>
+    <div class="step-row">
+      <div class="step-num">2</div>
+      <div class="step-text">完了後、この画面に戻る</div>
+    </div>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="openAndProceed()">了解（ページを開く）</button>
+    <button class="btn-ghost" onclick="go('screen-main')">← 戻る</button>
+  </div>
+</div>
+
+
+<!-- ④ CONFIRM RETURN -->
+<div class="screen" id="screen-confirm">
+  <div class="eyebrow">解約の確認</div>
+
+  <div style="font-size:22px;font-weight:700;letter-spacing:-0.02em;text-align:center;margin-bottom:8px;">
+    解約は完了しましたか？
+  </div>
+  <div style="font-size:14px;color:var(--t2);text-align:center;margin-bottom:28px;line-height:1.7;">
+    公式ページで手続きが完了している場合は<br>「完了した」を選択してください
+  </div>
+
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="go('screen-complete')">完了した</button>
+    <button class="btn btn-secondary" onclick="go('screen-kept')">あとで解約する</button>
+  </div>
+
+  <div class="confirm-note">
+    今回見送ると、明日 ¥990 の請求が確定します
+  </div>
+</div>
+
+
+<!-- ⑤ COMPLETE + ⑥ NEXT -->
+<div class="screen" id="screen-complete">
+  <div class="result-icon green">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+      <path d="M5.5 14.5L11 20.5L22.5 8" stroke="#1a7a3e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="result-tag">ミッション完了</div>
+  <div class="result-title">来月からの支払いを防ぎました</div>
+  <div class="result-sub">お疲れさまでした</div>
+
+  <div class="savings-card">
+    <div class="sav-row">
+      <span class="sav-key">今回守った金額</span>
+      <span class="sav-val">¥990</span>
+    </div>
+    <div class="sav-row">
+      <span class="sav-key">年間で守れる金額</span>
+      <span class="sav-val">¥11,880</span>
+    </div>
+  </div>
+
+  <div class="divider-line"></div>
+
+  <div class="next-label">次に見直せる可能性がある支払い</div>
+
+  <div class="next-card">
+    <div class="next-service">YouTube Premium</div>
+    <div class="next-meta">最後の利用：約32日前（推定）<br>メール履歴ベース · 信頼度：中</div>
+  </div>
+
+  <div class="btn-group" style="animation: up .4s .42s both;">
+    <button class="btn btn-primary" onclick="go('screen-youtube')">この支払いも確認する</button>
+    <button class="btn-ghost" onclick="go('screen-cooldown')">今日はここで終わる</button>
+  </div>
+</div>
+
+
+<!-- YouTube MAIN（2件目） -->
+<div class="screen" id="screen-youtube">
+  <div class="eyebrow">判定結果 · YouTube Premium</div>
+
+  <div class="last-row">
+    <div class="last-label">最後の利用</div>
+    <div class="last-val">約32日前</div>
+    <div class="last-note">メール履歴ベース · 信頼度：中</div>
+  </div>
+
+  <div class="awareness">
+    これは、<em>あなたが最後に利用してから</em>発生している支払いです。
+  </div>
+
+  <div class="charge-block">
+    <div class="charge-deadline">次回、請求が発生します</div>
+    <div class="charge-amt">¥1,080</div>
+    <div class="charge-annual">年間 ¥12,960</div>
+  </div>
+
+  <div class="passive">このまま何もしない場合、次回自動で更新されます</div>
+
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="go('screen-cooldown2')">解約手続きに進む（公式ページへ）</button>
+    <button class="btn btn-secondary" onclick="go('screen-cooldown')">今回は維持する</button>
+  </div>
+  <div class="footnote">次回請求前に再通知</div>
+</div>
+
+
+<!-- COOLDOWN（維持 or 終了） -->
+<div class="screen" id="screen-cooldown">
+  <div class="cooldown-icon">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <path d="M12 6v6l4 2" stroke="#aeaeb2" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="12" cy="12" r="9" stroke="#aeaeb2" stroke-width="1.5"/>
+    </svg>
+  </div>
+  <div class="cooldown-main">今日はここまでにしましょう</div>
+  <div class="cooldown-sub">すでに見直しを進めました。<br>また明日、他の支払いも確認できます。</div>
+  <div class="cooldown-amount">¥990</div>
+  <div class="cooldown-note">今日見直した金額の合計（年間 ¥11,880）</div>
+</div>
+
+<!-- COOLDOWN 2件目完了後 -->
+<div class="screen" id="screen-cooldown2">
+  <div class="cooldown-icon">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <path d="M5 13L9 17L19 7" stroke="#1a7a3e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cooldown-main">今日はここまでにしましょう</div>
+  <div class="cooldown-sub">すでに ¥2,070 の支払いを見直しました。<br>また明日、他の支払いも確認できます。</div>
+  <div class="cooldown-amount">¥2,070</div>
+  <div class="cooldown-note">今日見直した金額の合計（年間 ¥24,840）</div>
+</div>
+
+
+<!-- KEPT -->
+<div class="screen" id="screen-kept">
+  <div class="result-icon neutral">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="9" stroke="#aeaeb2" stroke-width="1.5"/>
+      <path d="M12 8v4.5l3 3" stroke="#aeaeb2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="result-tag">継続を選択</div>
+  <div class="result-title" style="margin-bottom:16px;">次回の請求まで継続されます</div>
+  <div class="kept-note">¥990 の支払いが継続します。<br>次回の更新前に再度お知らせします。</div>
+</div>
+
+</div><!-- /viewport -->
+
+<script>
+  let current = 'screen-main';
+
+  function go(id) {
+    const from = document.getElementById(current);
+    const to   = document.getElementById(id);
+    if (!to || from === to) return;
+
+    from.classList.add('exit');
+    setTimeout(() => {
+      from.classList.remove('active', 'exit');
+    }, 380);
+
+    to.classList.add('active');
+    current = id;
+  }
+
+  function openAndProceed() {
+    window.open('https://www.netflix.com/cancelplan', '_blank');
+    setTimeout(() => go('screen-confirm'), 400);
+  }
+</script>
+</body>
+</html>
